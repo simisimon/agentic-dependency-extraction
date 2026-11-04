@@ -1,0 +1,223 @@
+[
+  {
+    "left_artifact": "order-service/src/main/resources/application.properties",
+    "left_option": "server.port",
+    "left_value": "8080",
+    "right_artifact": "order-service/Dockerfile",
+    "right_option": "EXPOSE",
+    "right_value": "8080",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": "=",
+    "rationale": "TODO"
+  },
+  {
+    "left_artifact": "order-service/src/main/resources/application.properties",
+    "left_option": "server.port",
+    "left_value": "8080",
+    "right_artifact": "docker-compose.yml",
+    "right_option": "services.order-service.ports.container",
+    "right_value": "8080",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": "="
+  },
+  {
+    "left_artifact": "order-service/src/main/resources/application.properties",
+    "left_option": "spring.datasource.username",
+    "left_value": "orderadmin",
+    "right_artifact": "docker-compose.yml",
+    "right_option": "services.db.environment.POSTGRES_USER",
+    "right_value": "orderadmin",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": "="
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.order-service.environment.SPRING_DATASOURCE_PASSWORD",
+    "left_value": "s3cret",
+    "right_artifact": "docker-compose.yml",
+    "right_option": "services.db.environment.POSTGRES_PASSWORD",
+    "right_value": "s3cret",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.modules.module",
+    "left_value": "order-service",
+    "right_artifact": "order-service/pom.xml",
+    "right_option": "project.artifactId",
+    "right_value": "order-service",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.artifactId",
+    "left_value": "shop",
+    "right_artifact": "order-service/pom.xml",
+    "right_option": "project.parent.artifactId",
+    "right_value": "shop",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.version",
+    "left_value": "1.0.0",
+    "right_artifact": "order-service/pom.xml",
+    "right_option": "project.parent.version",
+    "right_value": "1.0.0",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.db",
+    "left_value": "db",
+    "right_artifact": "order-service/src/main/resources/application.properties",
+    "right_option": "spring.datasource.url",
+    "right_value": "jdbc:postgresql://db:5432/orders",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.db.ports.container",
+    "left_value": "5432",
+    "right_artifact": "order-service/src/main/resources/application.properties",
+    "right_option": "spring.datasource.url",
+    "right_value": "jdbc:postgresql://db:5432/orders",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.db.environment.POSTGRES_DB",
+    "left_value": "orders",
+    "right_artifact": "order-service/src/main/resources/application.properties",
+    "right_option": "spring.datasource.url",
+    "right_value": "jdbc:postgresql://db:5432/orders",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "order-service/pom.xml",
+    "left_option": "project.artifactId",
+    "left_value": "order-service",
+    "right_artifact": "order-service/Dockerfile",
+    "right_option": "COPY.src",
+    "right_value": "target/order-service-1.0.0.jar",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.version",
+    "left_value": "1.0.0",
+    "right_artifact": "order-service/Dockerfile",
+    "right_option": "COPY.src",
+    "right_value": "target/order-service-1.0.0.jar",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.properties.maven.compiler.release",
+    "left_value": "17",
+    "right_artifact": "order-service/Dockerfile",
+    "right_option": "FROM",
+    "right_value": "eclipse-temurin:17-jre",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.order-service.build",
+    "left_value": "./order-service",
+    "right_artifact": "order-service/Dockerfile",
+    "right_option": "file",
+    "right_value": "order-service/Dockerfile",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "order-service/Dockerfile",
+    "left_option": "ENV.JAVA_OPTS",
+    "left_value": "-Xmx512m",
+    "right_artifact": "docker-compose.yml",
+    "right_option": "services.order-service.mem_limit",
+    "right_value": "1g",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": "<"
+  },
+  {
+    "left_artifact": "order-service/src/main/resources/application.properties",
+    "left_option": "server.tomcat.threads.min-spare",
+    "left_value": "10",
+    "right_artifact": "order-service/src/main/resources/application.properties",
+    "right_option": "server.tomcat.threads.max",
+    "right_value": "200",
+    "dependency_form": "ValueDependency",
+    "comparison_operator": "<="
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.order-service.environment.SPRING_PROFILES_ACTIVE",
+    "left_value": "prod",
+    "right_artifact": "order-service/src/main/resources/application-prod.properties",
+    "right_option": "server.tomcat.threads.max",
+    "right_value": "400",
+    "dependency_form": "ControlDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.order-service.environment.SPRING_PROFILES_ACTIVE",
+    "left_value": "prod",
+    "right_artifact": "order-service/src/main/resources/application-prod.properties",
+    "right_option": "logging.level.root",
+    "right_value": "WARN",
+    "dependency_form": "ControlDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "docker-compose.yml",
+    "left_option": "services.order-service.environment.SPRING_PROFILES_ACTIVE",
+    "left_value": "prod",
+    "right_artifact": "order-service/Dockerfile",
+    "right_option": "ENV.SPRING_PROFILES_ACTIVE",
+    "right_value": "dev",
+    "dependency_form": "OverwriteDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "order-service/src/main/resources/application-prod.properties",
+    "left_option": "server.tomcat.threads.max",
+    "left_value": "400",
+    "right_artifact": "order-service/src/main/resources/application.properties",
+    "right_option": "server.tomcat.threads.max",
+    "right_value": "200",
+    "dependency_form": "OverwriteDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.properties.maven.compiler.release",
+    "left_value": "17",
+    "right_artifact": "order-service/pom.xml",
+    "right_option": "project.properties.maven.compiler.release",
+    "right_value": null,
+    "dependency_form": "DefaultValueDependency",
+    "comparison_operator": null
+  },
+  {
+    "left_artifact": "pom.xml",
+    "left_option": "project.version",
+    "left_value": "1.0.0",
+    "right_artifact": "order-service/pom.xml",
+    "right_option": "project.version",
+    "right_value": null,
+    "dependency_form": "DefaultValueDependency",
+    "comparison_operator": null
+  }
+]

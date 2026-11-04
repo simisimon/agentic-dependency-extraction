@@ -8,7 +8,7 @@
     "right_value": "8080",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "equals",
+    "comparison_operator": "=",
     "rationale": "Spring Boot binds the embedded Tomcat to server.port inside the container; the Dockerfile's EXPOSE must declare that same port, otherwise the image documents/publishes a port on which nothing listens."
   },
   {
@@ -20,7 +20,7 @@
     "right_value": "8080",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "equals",
+    "comparison_operator": "=",
     "rationale": "The container-side port in the compose port mapping forwards host traffic to the port the application listens on (server.port); if they differ, requests reach a closed port and the service is unreachable."
   },
   {
@@ -32,7 +32,7 @@
     "right_value": "orderadmin",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "equals",
+    "comparison_operator": "=",
     "rationale": "The application authenticates against PostgreSQL with spring.datasource.username, and the db container creates its initial role from POSTGRES_USER; a mismatch makes the login fail with 'role does not exist'."
   },
   {
@@ -44,7 +44,7 @@
     "right_value": "s3cret",
     "dependency_form": "ValueDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "equal",
+    "comparison_operator": "=",
     "rationale": "SPRING_DATASOURCE_PASSWORD overrides the application's datasource password, and POSTGRES_PASSWORD sets the password of the database user at initialisation; they must be identical or the connection fails with an authentication error."
   },
   {
@@ -56,7 +56,7 @@
     "right_value": "order-service",
     "dependency_form": "ValueDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "equal",
+    "comparison_operator": "=",
     "rationale": "Maven resolves each <module> entry of the aggregator POM as a subdirectory containing a POM; by convention the module directory name equals the child's artifactId, so renaming one without the other breaks the reactor build or produces a mismatched module."
   },
   {
@@ -68,7 +68,7 @@
     "right_value": "shop",
     "dependency_form": "ValueDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "equal",
+    "comparison_operator": "=",
     "rationale": "The child POM references its parent by groupId/artifactId/version; parent.artifactId must equal the root POM's artifactId, otherwise Maven cannot resolve the parent and fails with a non-resolvable parent POM error."
   },
   {
@@ -80,7 +80,7 @@
     "right_value": "1.0.0",
     "dependency_form": "ValueDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "equal",
+    "comparison_operator": "=",
     "rationale": "The child's parent.version must match the root POM's version for Maven to resolve the parent from the reactor/relativePath; a mismatch causes a non-resolvable parent POM or picks up a stale parent from the repository."
   },
   {
@@ -92,7 +92,7 @@
     "right_value": "jdbc:postgresql://db:5432/orders",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "subset of",
+    "comparison_operator": "⊂",
     "rationale": "Inside the compose network, the service name 'db' is the DNS hostname of the database container; the JDBC URL's host must be this service name, otherwise the application cannot resolve or reach the database."
   },
   {
@@ -104,7 +104,7 @@
     "right_value": "jdbc:postgresql://db:5432/orders",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "subset of",
+    "comparison_operator": "⊂",
     "rationale": "The JDBC URL's port must be the port PostgreSQL listens on inside the db container (the container-side port), since the app connects over the compose network; a different port yields 'connection refused'."
   },
   {
@@ -114,9 +114,9 @@
     "right_artifact": "order-service/src/main/resources/application.properties",
     "right_option": "spring.datasource.url",
     "right_value": "jdbc:postgresql://db:5432/orders",
-    "dependency_form": "ValueInclusionDependency",
+    "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "subset of",
+    "comparison_operator": "⊂",
     "rationale": "POSTGRES_DB creates the database 'orders' on first start, and the database name at the end of the JDBC URL selects which database to connect to; if they differ the connection fails with 'database does not exist'."
   },
   {
@@ -128,7 +128,7 @@
     "right_value": "target/order-service-1.0.0.jar",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "subset of",
+    "comparison_operator": "⊂",
     "rationale": "Maven names the packaged jar <artifactId>-<version>.jar (default finalName), so the artifactId is part of the path the Dockerfile copies; renaming the artifact without updating COPY makes the image build fail with a missing file."
   },
   {
@@ -140,7 +140,7 @@
     "right_value": "target/order-service-1.0.0.jar",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "subset of",
+    "comparison_operator": "⊂",
     "rationale": "The jar file name contains the project version (inherited by the module from the root POM), so the COPY source path must embed it; bumping the version without updating the Dockerfile breaks the image build."
   },
   {
@@ -152,7 +152,7 @@
     "right_value": "eclipse-temurin:17-jre",
     "dependency_form": "ValueDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "subset of",
+    "comparison_operator": "⊂",
     "rationale": "Bytecode compiled with maven.compiler.release=17 requires a Java runtime >= 17; the base image tag eclipse-temurin:17-jre provides that runtime, and an older JRE would fail with UnsupportedClassVersionError (raising release requires updating the image)."
   },
   {
@@ -174,9 +174,9 @@
     "right_artifact": "order-service/src/main/resources/application.properties",
     "right_option": "server.tomcat.threads.max",
     "right_value": "200",
-    "dependency_form": "ValueInequalityDependency",
+    "dependency_form": "ValueDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "less or equal than",
+    "comparison_operator": "<=",
     "rationale": "Tomcat keeps at least min-spare idle threads in the pool, which is bounded by threads.max; min-spare must not exceed max, otherwise the pool configuration is invalid or min-spare is silently capped."
   },
   {
@@ -188,7 +188,7 @@
     "right_value": "400",
     "dependency_form": "ControlDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "controls",
+    "comparison_operator": null,
     "rationale": "Setting SPRING_PROFILES_ACTIVE=prod activates the 'prod' profile, which is the only condition under which Spring loads application-prod.properties; so the profile value controls whether server.tomcat.threads.max=400 takes effect."
   },
   {
@@ -212,7 +212,7 @@
     "right_value": "dev",
     "dependency_form": "OverwriteDependency",
     "dependency_type": "cross-technology",
-    "comparison_operator": "overwrites",
+    "comparison_operator": null,
     "rationale": "Environment variables set in docker-compose take precedence over ENV defaults baked into the image; the compose value 'prod' therefore overrides the Dockerfile's 'dev', and the effective active profile is prod."
   },
   {
@@ -224,7 +224,7 @@
     "right_value": "200",
     "dependency_form": "OverwriteDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "overwrites",
+    "comparison_operator": null,
     "rationale": "Profile-specific properties files have higher precedence than application.properties in Spring Boot; when the prod profile is active, threads.max=400 from application-prod.properties overrides the base value 200."
   },
   {
@@ -260,7 +260,7 @@
     "right_value": "service_healthy",
     "dependency_form": "ControlDependency",
     "dependency_type": "intra-technology",
-    "comparison_operator": "controls",
+    "comparison_operator": null,
     "rationale": "The condition service_healthy makes order-service wait until the db container reports healthy, and that health status only exists if services.db.healthcheck is defined; without it compose fails with 'container has no healthcheck configured', and the test command decides when order-service may start."
   }
 ]
