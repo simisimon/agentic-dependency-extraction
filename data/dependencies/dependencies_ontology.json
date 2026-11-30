@@ -1,0 +1,2015 @@
+{
+  "ontology": "https://example.org/cdo",
+  "annotations": [
+    "id",
+    "references",
+    "verified"
+  ],
+  "dependencies": [
+    {
+      "id": "D01",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "EXPOSE"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.port"
+        }
+      ],
+      "rationale": "EXPOSE declares the port the containerised process listens on; Spring Boot's embedded web server listens on server.port (default 8080). EXPOSE publishes nothing by itself, but it is the contract that tooling relies on (docker run -P, Compose, orchestrators, readers of the image). If server.port is changed without adapting EXPOSE, the image advertises a port nothing listens on and the real port stays undocumented.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#expose",
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html#application-properties.server.server.port"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D02",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.target"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.port"
+        }
+      ],
+      "rationale": "In a mapping ports: \"HOST:CONTAINER\", the container side (target) must be the port Spring actually listens on inside the container, i.e. server.port (default 8080). The host side can be chosen freely. If the two differ, Docker forwards traffic to a port without a listener and every request from the host fails with connection refused/reset, although the container itself is running.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#ports",
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html#application-properties.server.server.port"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D03",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "EXPOSE"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.target"
+        }
+      ],
+      "rationale": "EXPOSE in the Dockerfile declares the container port of the application, and the target of a Compose port mapping must be exactly that port. EXPOSE itself publishes nothing; only ports maps the port to the host. A target that differs from the declared port means one of the two is stale, and the published host port leads to a port without a listener.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#expose",
+        "https://docs.docker.com/reference/compose-file/services/#ports"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D04",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "EXPOSE"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.expose"
+        }
+      ],
+      "rationale": "expose in Compose declares container ports for the other services on the network, in addition to those declared by EXPOSE in the image. Both describe the listening port of the same process, so an expose value that differs from EXPOSE documents a port the application does not serve.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#expose",
+        "https://docs.docker.com/reference/compose-file/services/#expose"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D05",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "management.server.port"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "EXPOSE"
+        }
+      ],
+      "rationale": "If management.server.port is set, the Actuator endpoints move from server.port to this separate port. The additional port must then be declared with its own EXPOSE; otherwise the image documents only the application port, and tooling that relies on the declared ports does not know the management port.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/actuator/monitoring.html#actuator.monitoring.customizing-management-server-port",
+        "https://docs.docker.com/reference/dockerfile/#expose"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D68",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "management.server.port"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.target"
+        }
+      ],
+      "rationale": "If the Actuator endpoints on management.server.port must be reachable from outside the Compose network (monitoring, external health checks), a port mapping whose target equals this value is required in addition to the mapping for the application port. Without it the endpoints are silently unreachable from the host while the application port still works.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/actuator/monitoring.html#actuator.monitoring.customizing-management-server-port",
+        "https://docs.docker.com/reference/compose-file/services/#ports"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D06",
+      "kind": "ControlDependency",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.address"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports"
+        }
+      ],
+      "rationale": "server.address determines the network interface the embedded server binds to. If it is set to 127.0.0.1/localhost, the server only accepts connections from inside the container, so a Compose port mapping is ineffective: traffic forwarded by Docker arrives on the container's external interface and is refused. The property must be left unset or set to 0.0.0.0 for the mapping (and the port declared via EXPOSE) to have any effect.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html#application-properties.server.server.address",
+        "https://docs.docker.com/reference/compose-file/services/#ports"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D09",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.environment"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "ENV"
+        }
+      ],
+      "rationale": "ENV in the Dockerfile bakes a default value into the image, while environment in Compose sets the variable when the container is created. For identical variable names the Compose value wins at runtime (precedence: environment > env_file > image ENV). The ENV value is thus only effective if the Compose file does not set the same variable.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#env",
+        "https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D10",
+      "kind": "Override",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.environment"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.env_file"
+        }
+      ],
+      "rationale": "environment and env_file both set variables in the container of the same service. If the same variable name occurs in both, the value from environment takes precedence and the entry in the env file is ignored. A change in the env file therefore has no effect while environment defines the same name.",
+      "references": [
+        "https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D70",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "ENV.SPRING_PROFILES_ACTIVE"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.activate.on-profile"
+        }
+      ],
+      "rationale": "The profiles activated via ENV SPRING_PROFILES_ACTIVE also select the documents of a multi-document file: a document guarded by spring.config.activate.on-profile is applied only if its profile expression matches. A profile name in the Dockerfile that no expression matches leaves these documents silently inactive.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/profiles.html",
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D13",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.profiles.active"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.activate.on-profile"
+        }
+      ],
+      "rationale": "A document with spring.config.activate.on-profile is applied only if its profile expression matches the profiles listed in spring.profiles.active; otherwise it is silently skipped. Conversely, spring.profiles.active must not be set in a document that has an on-profile condition, which fails at startup with an InvalidConfigDataPropertyException.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D72",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.profiles.active"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.profiles.group.*"
+        }
+      ],
+      "rationale": "spring.profiles.group.<name> defines a group that expands into its member profiles when the profile <name> is active. The group key must therefore match a profile named in spring.profiles.active; a group whose name is never activated has no effect and its member profiles stay inactive.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/profiles.html#features.profiles.groups"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D73",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.profiles.group.*"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.activate.on-profile"
+        }
+      ],
+      "rationale": "The member profiles listed in a profile group are activated together with the group and can then satisfy spring.config.activate.on-profile conditions. Member names and on-profile expressions must match; a typo in the group silently leaves the corresponding documents inactive although the group itself is active.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/profiles.html#features.profiles.groups",
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.activation-properties"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D15",
+      "kind": "ValueRelationship",
+      "relation": "derived_from",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.profiles.profile.properties"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.profiles.active"
+        }
+      ],
+      "rationale": "A property defined in a Maven profile can be injected into spring.profiles.active through resource filtering (e.g. spring.profiles.active=@spring.profiles.active@), which spring-boot-starter-parent enables for application*.properties with the @..@ delimiter. The value is fixed at build time, so the packaged application always starts with that Spring profile. The Maven property must exist in every build (in each profile or as a default), otherwise the literal placeholder ends up in the packaged file, and its value must name an existing Spring profile.",
+      "references": [
+        "https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html#howto.properties-and-configuration.expand-properties.maven"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D74",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.profiles.profile.activation"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.profiles.profile.properties"
+        }
+      ],
+      "rationale": "The properties of a Maven profile only apply when the profile is active, which is decided by its activation element (activeByDefault, property, JDK, OS, file) or by -P on the command line. An activeByDefault profile is deactivated as soon as any other profile is activated explicitly, so its properties silently disappear, and every value built from them (for example through resource filtering) changes or stays unresolved.",
+      "references": [
+        "https://maven.apache.org/guides/introduction/introduction-to-profiles.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D16",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.artifactId"
+        },
+        {
+          "technology": "Maven",
+          "name": "project.version"
+        },
+        {
+          "technology": "Maven",
+          "name": "project.packaging"
+        },
+        {
+          "technology": "Maven",
+          "name": "project.build.finalName"
+        },
+        {
+          "technology": "Maven",
+          "name": "project.build.directory"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "COPY.src"
+        },
+        {
+          "technology": "Docker",
+          "name": "ADD.src"
+        },
+        {
+          "technology": "Docker",
+          "name": "ARG"
+        }
+      ],
+      "rationale": "Maven writes the application archive to ${project.build.directory}/${project.build.finalName}.${project.packaging}, which by default resolves to target/<artifactId>-<version>.jar. The source path of COPY, ADD, or the default/value of ARG JAR_FILE in the Dockerfile must match this location. Changing artifactId, version, packaging, finalName or the build directory - including a simple version bump when the path is hard-coded - makes COPY fail with a file-not-found error or, with wildcards, copy a stale or ambiguous jar.",
+      "references": [
+        "https://maven.apache.org/pom.html#BaseBuild_Element",
+        "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
+        "https://docs.docker.com/reference/dockerfile/#copy"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D17",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.build.args"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "ARG"
+        }
+      ],
+      "rationale": "build.args passes build-time values to the Dockerfile, where each of them is only picked up by an ARG instruction with exactly the same name (e.g. JAR_FILE); the passed value then replaces the ARG's default. An argument without a matching ARG is ignored with only a warning, and an ARG that is neither passed nor has a default is empty. The key names in Compose and the ARG names in the Dockerfile must therefore be kept in sync.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/build/#args",
+        "https://docs.docker.com/reference/dockerfile/#arg"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D75",
+      "kind": "ValueRelationship",
+      "relation": "derived_from",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "ARG"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "ENV"
+        }
+      ],
+      "rationale": "ARG values exist only at build time and are not available in the running container. If a value is needed at runtime it must be copied into an environment variable (ENV X=${X}). The ENV instruction must come after the ARG and in the same build stage, because an ARG is only visible in the stage that declares it; otherwise ENV is set to an empty string.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#arg",
+        "https://docs.docker.com/reference/dockerfile/#env"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D19",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "FROM"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.build.target"
+        }
+      ],
+      "rationale": "build.target selects the stage of a multi-stage Dockerfile that Compose builds. Its value must be identical to a stage name assigned with FROM ... AS <stage>. Renaming or removing the stage in the Dockerfile makes the build fail because the target stage cannot be found, and pointing to a different stage (e.g. the build stage instead of the runtime stage) produces a different image.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/build/#target",
+        "https://docs.docker.com/build/building/multi-stage/"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D20",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.build.context"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "COPY.src"
+        }
+      ],
+      "rationale": "The source paths of COPY/ADD are resolved relative to the build context. In Compose, build.context defines this context. If the context is changed (e.g. to a subdirectory or the parent directory), all COPY sources shift accordingly; a path such as target/*.jar is then outside the context or points elsewhere and the build fails with a not-found error.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/build/#context",
+        "https://docs.docker.com/reference/compose-file/build/#dockerfile",
+        "https://docs.docker.com/reference/dockerfile/#copy"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D22",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.command"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "CMD"
+        }
+      ],
+      "rationale": "command in Compose replaces the image's CMD. With an exec-form ENTRYPOINT [\"java\",\"-jar\",\"app.jar\"] the command values are appended as arguments to the Java process (e.g. --server.port=9090), whereas with a shell-form ENTRYPOINT they are ignored. The CMD in the Dockerfile is therefore only effective if the Compose file sets no command.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#command",
+        "https://docs.docker.com/reference/dockerfile/#understand-how-cmd-and-entrypoint-interact"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D76",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.entrypoint"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "ENTRYPOINT"
+        }
+      ],
+      "rationale": "entrypoint in Compose replaces the image's ENTRYPOINT and additionally discards the image's CMD, so default arguments defined there are lost unless they are repeated via command in Compose. The ENTRYPOINT in the Dockerfile - including JVM flags or wrapper scripts it contains - is only effective if the Compose file sets no entrypoint.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#entrypoint",
+        "https://docs.docker.com/reference/dockerfile/#understand-how-cmd-and-entrypoint-interact"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D24",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "WORKDIR"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.location"
+        }
+      ],
+      "rationale": "Besides the classpath, Spring Boot looks for external configuration in the current working directory (file:./ and file:./config/ and its direct subdirectories) unless spring.config.location says otherwise. In a container the working directory of the Java process is set by WORKDIR. External config files copied or mounted into the image must therefore be located relative to WORKDIR; changing WORKDIR silently moves the search location and the files are no longer picked up.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#workdir",
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D25",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.volumes.target"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.location"
+        }
+      ],
+      "rationale": "A configuration file provided through a bind mount is loaded only if its mount target lies in a location Spring searches: by default ./ and ./config/ relative to the working directory of the Java process, or the locations listed in spring.config.location, which replace the defaults. If the mount target and the search locations do not line up, the file is mounted but silently ignored.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#volumes",
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D78",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.volumes.target"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.import"
+        }
+      ],
+      "rationale": "A mounted file can also be loaded explicitly via spring.config.import, which must then name exactly the mount target path. If the path in the property and the target differ, startup fails because the import cannot be found - unless it is marked with the optional: prefix, in which case the file is silently skipped.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#volumes",
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.importing"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D79",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.secrets"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.config.import"
+        }
+      ],
+      "rationale": "Compose mounts each secret granted to a service as the file /run/secrets/<name>. Spring can read this directory with spring.config.import=configtree:/run/secrets/, where each file name becomes a property name and the file content its value. The secret name (or its target) must therefore equal the property name the application expects (e.g. spring.datasource.password), and the import path must match the mount directory.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#secrets",
+        "https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.configtree"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D27",
+      "kind": "ValueRelationship",
+      "relation": "contains",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.target"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.url"
+        }
+      ],
+      "rationale": "On the Compose network a service is reachable under its service name as DNS host name and on its container port, not on localhost and not on the published host port. The host and port in spring.datasource.url must therefore equal the service key of the database and its container port (e.g. jdbc:postgresql://db:5432/app). Renaming the service or changing the port the database listens on breaks the connection with an unknown-host or connection-refused error at application startup.",
+      "references": [
+        "https://docs.docker.com/compose/how-tos/networking/",
+        "https://docs.spring.io/spring-boot/reference/data/sql.html#data.sql.datasource.configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D28",
+      "kind": "ValueRelationship",
+      "relation": "contains",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.environment.POSTGRES_DB"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.url"
+        }
+      ],
+      "rationale": "On first start with an empty data directory, the database image creates a database named after POSTGRES_DB. The database name at the end of spring.datasource.url (jdbc:postgresql://host:port/<db>) must be this name, otherwise the connection fails because the database does not exist. The variable is only evaluated during initialisation: changing it later without recreating the volume has no effect.",
+      "references": [
+        "https://hub.docker.com/_/postgres",
+        "https://docs.spring.io/spring-boot/reference/data/sql.html#data.sql.datasource.configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D80",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.environment.POSTGRES_USER"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.username"
+        }
+      ],
+      "rationale": "On first start with an empty data directory, the database image creates a superuser named after POSTGRES_USER. spring.datasource.username must be this user, otherwise authentication fails. The variable is only evaluated during initialisation, so changing it later without recreating the volume has no effect.",
+      "references": [
+        "https://hub.docker.com/_/postgres",
+        "https://docs.spring.io/spring-boot/reference/data/sql.html#data.sql.datasource.configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D81",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.environment.POSTGRES_PASSWORD"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.password"
+        }
+      ],
+      "rationale": "On first start with an empty data directory, the database image sets the password of its superuser from POSTGRES_PASSWORD. spring.datasource.password must be identical; a mismatch - including a later change of the variable without recreating the volume - makes authentication fail.",
+      "references": [
+        "https://hub.docker.com/_/postgres",
+        "https://docs.spring.io/spring-boot/reference/data/sql.html#data.sql.datasource.configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D29",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.healthcheck"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.depends_on.<service>.condition"
+        }
+      ],
+      "rationale": "depends_on with condition: service_healthy delays the dependent service until the dependency reports the health status healthy. This status only exists if the dependency has a health check, either defined via healthcheck in Compose or as HEALTHCHECK in its image. Without one (or with healthcheck.disable: true) the condition can never be satisfied and docker compose up fails for the dependent service.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#depends_on",
+        "https://docs.docker.com/compose/how-tos/startup-order/"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D30",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.healthcheck"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "HEALTHCHECK"
+        }
+      ],
+      "rationale": "A healthcheck defined for a service in Compose replaces the HEALTHCHECK baked into the image entirely (test, interval, timeout, retries, start_period), and healthcheck.disable: true switches the image's check off. The HEALTHCHECK instruction in the Dockerfile is therefore only effective if the Compose file does not define its own, which also affects any depends_on condition service_healthy that relies on the health status.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#healthcheck",
+        "https://docs.docker.com/reference/compose-file/services/#healthcheck"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D32",
+      "kind": "ValueRelationship",
+      "relation": "less_than",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.lifecycle.timeout-per-shutdown-phase"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.stop_grace_period"
+        }
+      ],
+      "rationale": "On stop, Docker sends the stop signal, waits for stop_grace_period (default 10s) and then sends SIGKILL. Spring's graceful shutdown waits up to spring.lifecycle.timeout-per-shutdown-phase (default 30s) for active requests to complete. stop_grace_period must therefore be greater than the Spring timeout - with the defaults it is not - otherwise the container is killed in the middle of the shutdown and in-flight requests are aborted.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html",
+        "https://docs.docker.com/reference/compose-file/services/#stop_grace_period"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D59",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.shutdown"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.lifecycle.timeout-per-shutdown-phase"
+        }
+      ],
+      "rationale": "The embedded web server only honours a grace period if server.shutdown is graceful. With server.shutdown=immediate the server stops at once and in-flight requests are dropped, so the value of spring.lifecycle.timeout-per-shutdown-phase has no effect on request handling.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D60",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.stop_signal"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "STOPSIGNAL"
+        }
+      ],
+      "rationale": "stop_signal in Compose replaces the stop signal declared with STOPSIGNAL in the image (SIGTERM if neither is set), so the Dockerfile value is only effective if the Compose file does not set its own. The effective signal matters because the JVM runs Spring's shutdown sequence on SIGTERM: a different signal, or a shell-form ENTRYPOINT that does not forward the signal to the Java process, means the application is never shut down in an orderly way.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#stopsignal",
+        "https://docs.docker.com/reference/dockerfile/#entrypoint",
+        "https://docs.docker.com/reference/compose-file/services/#stop_signal"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D33",
+      "kind": "ValueRelationship",
+      "relation": "less_or_equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.properties.java.version"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "FROM"
+        }
+      ],
+      "rationale": "The bytecode level produced by Maven (java.version / maven.compiler.release) determines the minimum Java version able to load the classes. The JDK/JRE in the runtime base image selected by FROM must be this version or newer; otherwise the application fails immediately at startup with an UnsupportedClassVersionError. Raising the Java version in the pom therefore requires raising the base image tag as well, and in multi-stage builds the build-stage JDK must also be at least this version to compile at all.",
+      "references": [
+        "https://maven.apache.org/plugins/maven-compiler-plugin/examples/set-compiler-release.html",
+        "https://docs.docker.com/reference/dockerfile/#from"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D35",
+      "kind": "Override",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.version"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencyManagement.dependencies.dependency*.version"
+        }
+      ],
+      "rationale": "dependencyManagement (directly, inherited from a parent, or imported as a BOM) defines versions for dependencies without adding them to the build. A dependency declared in dependencies may therefore omit <version> and receives the managed one; if it does specify a version, that explicit version overrides the managed one. Removing the management entry breaks version-less declarations ('dependencies.dependency.version is missing'), and an explicit version silently decouples the dependency from the centrally managed, mutually tested set.",
+      "references": [
+        "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#dependency-management"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D37",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.build.pluginManagement.plugins.plugin*"
+        }
+      ],
+      "rationale": "pluginManagement only supplies default configuration and versions for plugins; it does not bind them to the build. A plugin becomes active only when it is also declared under build/plugins (in the same pom or a child), where version and configuration may then be omitted and are taken from pluginManagement. Configuration placed in pluginManagement for a plugin that is never declared in build/plugins (and not bound by the packaging's default lifecycle) therefore has no effect at all.",
+      "references": [
+        "https://maven.apache.org/pom.html#Plugin_Management"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D38",
+      "kind": "ControlDependency",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*.executions.execution.goals.goal"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "RUN"
+        }
+      ],
+      "rationale": "java -Djarmode=tools -jar app.jar extract --layers only works on a jar that was repackaged by the spring-boot-maven-plugin, because the tools jar mode and the layer index (layers.idx) are added by the repackage goal. If the goal is not executed or repackaging is skipped, the build stage has a plain jar and the RUN instruction fails.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
+        "https://docs.spring.io/spring-boot/maven-plugin/packaging.html#packaging.layers"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D61",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*.configuration.layers"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "COPY.src"
+        }
+      ],
+      "rationale": "The extraction creates one directory per layer, named after the layers of the plugin's layer configuration (default: dependencies, spring-boot-loader, snapshot-dependencies, application). Each COPY --from=builder instruction must reference one of these names. Disabling layering or defining custom layers in the plugin renames or removes the directories, so the COPY instructions fail or silently omit part of the application.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
+        "https://docs.spring.io/spring-boot/maven-plugin/packaging.html#packaging.layers"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D40",
+      "kind": "ValueRelationship",
+      "relation": "equal",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*.configuration.image.name"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.image"
+        }
+      ],
+      "rationale": "mvn spring-boot:build-image builds an OCI image named by the plugin's image.name, which defaults to docker.io/library/${project.artifactId}:${project.version}. If the Compose service has no build section, services.<app>.image must reference exactly this name and tag. Changing artifactId, version or image.name without updating Compose makes it start an outdated local image or fail trying to pull a non-existent one from a registry.",
+      "references": [
+        "https://docs.spring.io/spring-boot/maven-plugin/build-image.html#build-image.customization",
+        "https://docs.docker.com/reference/compose-file/services/#image"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D41",
+      "kind": "ValueRelationship",
+      "relation": "less_or_equal",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.properties.java.version"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*.configuration.image.env.BP_JVM_VERSION"
+        }
+      ],
+      "rationale": "With build-image, the buildpack - not a Dockerfile - chooses the JVM in the image, controlled by BP_JVM_VERSION. The plugin derives a default from the project's Java compiler level, but an explicitly configured BP_JVM_VERSION replaces it and must then be at least the level the code is compiled for (java.version). A lower value produces an image whose JVM cannot load the classes (UnsupportedClassVersionError), so the two values have to be changed together.",
+      "references": [
+        "https://docs.spring.io/spring-boot/maven-plugin/build-image.html#build-image.examples.builder-configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D42",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.build"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.image"
+        }
+      ],
+      "rationale": "The meaning of services.<app>.image depends on whether build is present. Without build, Compose pulls the named image from a registry (or uses a local one). With build, Compose builds the image from the given context and tags the result with the image name. Adding or removing the build section therefore changes where the image comes from, and the image name must not collide with a registry image that is expected to be pulled.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/build/#using-build-and-image"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D43",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "volumes.<volume>"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.volumes.source"
+        }
+      ],
+      "rationale": "A named volume used as the source of a service's volume mount must be declared in the top-level volumes element; Compose rejects the file otherwise ('service refers to undefined volume'). The names must match exactly - a typo in the service does not create a second volume but an error, and renaming the top-level entry creates a new, empty volume, leaving the data in the old one. Bind mounts (host paths) are exempt.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/volumes/",
+        "https://docs.docker.com/reference/compose-file/services/#volumes"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D44",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "networks.<network>"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.networks"
+        }
+      ],
+      "rationale": "A network listed under services.<service>.networks must be declared in the top-level networks element, otherwise Compose rejects the file. Moreover, as soon as a service lists networks explicitly it is no longer attached to the implicit default network, so two services can only reach each other by service name if they share at least one network. Inconsistent network lists make host names such as the database service unresolvable.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/networks/",
+        "https://docs.docker.com/reference/compose-file/services/#networks"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D45",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.profiles"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.depends_on"
+        }
+      ],
+      "rationale": "A service with profiles is only part of the project when one of its profiles is active. If a service without a profile (or with a different one) depends on it via depends_on, the dependency is missing whenever the profile is inactive; Compose does not enable it implicitly but reports an error for the undefined/disabled dependency. Services connected by depends_on must therefore have compatible profiles: the dependency needs no profile or a superset of the dependent service's profiles.",
+      "references": [
+        "https://docs.docker.com/compose/how-tos/profiles/",
+        "https://docs.docker.com/reference/compose-file/services/#profiles"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D46",
+      "kind": "ControlDependency",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "USER"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "logging.file.name"
+        },
+        {
+          "technology": "Spring Boot",
+          "name": "logging.file.path"
+        }
+      ],
+      "rationale": "If Spring writes a log file (logging.file.name or logging.file.path), the directory must be writable by the user the process runs as, which is set by USER in the image (root if absent, unless Compose sets a different user). For a non-root user without ownership of the directory - typical for image directories created by root and for mounted volumes - file logging fails, so the logging properties only take effect with a matching USER.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#user",
+        "https://docs.docker.com/reference/compose-file/services/#user",
+        "https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.file-output"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D62",
+      "kind": "ControlDependency",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "USER"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.tomcat.basedir"
+        }
+      ],
+      "rationale": "server.tomcat.basedir is the directory in which Tomcat creates its work files and access logs. It must be writable by the user the process runs as, which is set by USER in the image; for a non-root user without ownership of the directory the embedded server cannot create its directories and startup fails.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#user",
+        "https://docs.docker.com/reference/compose-file/services/#user",
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html#application-properties.server.server.tomcat.basedir"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D47",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.user"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "USER"
+        }
+      ],
+      "rationale": "user in Compose replaces the USER of the image for that service, so the Dockerfile value is only effective if Compose does not set one. Because file permissions in the image were prepared for the image's user, an override can leave the process without write access to the directories it writes logs or work files to.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#user"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D63",
+      "kind": "Override",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.working_dir"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "WORKDIR"
+        }
+      ],
+      "rationale": "working_dir in Compose replaces the WORKDIR of the image for that service. Relative paths are then resolved against the new directory - a relative jar path in ENTRYPOINT as well as Spring's config search locations ./ and ./config/ - so the application may not start or may silently lose its external configuration.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#working_dir"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D65",
+      "kind": "Override",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.labels.org.springframework.boot.service-connection"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.image"
+        }
+      ],
+      "rationale": "The label org.springframework.boot.service-connection states the service type explicitly and replaces the detection by image name. It is required for custom or mirrored images whose name Spring Boot does not recognise; without it Spring Boot creates no connection details for the container and the application falls back to its connection properties.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/dev-services.html#features.dev-services.docker-compose.custom-images"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D51",
+      "kind": "ValueRelationship",
+      "relation": "refers_to",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.docker.compose.profiles.active"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.profiles"
+        }
+      ],
+      "rationale": "spring.docker.compose.profiles.active tells Spring Boot which Compose profiles to activate when it runs docker compose up. Only services whose profiles list contains one of these names (or that have no profiles) are started. The profile names in the Spring property must therefore match the names used in the Compose file; a mismatch silently leaves required services (e.g. the database) down and the application fails to connect.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/dev-services.html#features.dev-services.docker-compose.profiles",
+        "https://docs.docker.com/compose/how-tos/profiles/"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D52",
+      "kind": "ControlDependency",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.docker.compose.readiness.wait"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.docker.compose.readiness.timeout"
+        }
+      ],
+      "rationale": "After starting the Compose services, Spring Boot checks that they are ready before it creates connections; by default a container counts as ready when a TCP connection to its mapped port can be established, bounded overall by spring.docker.compose.readiness.timeout. Whether these checks run at all is decided by spring.docker.compose.readiness.wait; if waiting is switched off, the timeout has no effect.",
+      "references": [
+        "https://docs.spring.io/spring-boot/reference/features/dev-services.html#features.dev-services.docker-compose.readiness"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D58",
+      "kind": "ValueRelationship",
+      "relation": "less_than",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "ENV.JAVA_TOOL_OPTIONS"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.deploy.resources.limits.memory"
+        }
+      ],
+      "rationale": "A container-aware JVM sizes its heap from the container memory limit: the maximum heap is the limit multiplied by -XX:MaxRAMPercentage (default 25%), unless -Xmx is given. The JVM options in JAVA_TOOL_OPTIONS and the Compose memory limit must therefore be chosen together: heap plus non-heap memory (metaspace, thread stacks, direct buffers) has to fit below the limit, otherwise the kernel OOM-kills the container (exit code 137). Without any limit, the percentage applies to the host's memory instead.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/deploy/#resources",
+        "https://docs.docker.com/reference/dockerfile/#env"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D82",
+      "kind": "BehavioralDependency",
+      "operation": "network_endpoint",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.address"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.port"
+        }
+      ],
+      "rationale": "The embedded web server binds its listening socket to the pair of interface (server.address) and port (server.port) in a single operation. Neither value depends on the other, but only the combination determines where the application is reachable: changing the address while keeping the port (or vice versa) moves the endpoint, and the bind fails if that port is not free on the chosen interface.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/how-to/webserver.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D83",
+      "kind": "BehavioralDependency",
+      "operation": "authentication",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.url"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.username"
+        }
+      ],
+      "rationale": "The connection pool opens every JDBC connection with the URL and the user name together. The URL selects the database server and database, the user name the account on exactly that server, so changing only one of them makes the application connect to a database on which the account does not exist or lacks privileges.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/reference/data/sql.html#data.sql.datasource.configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D84",
+      "kind": "BehavioralDependency",
+      "operation": "authentication",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.username"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.datasource.password"
+        }
+      ],
+      "rationale": "User name and password are passed together as the credentials of each JDBC connection. They are only meaningful as a pair: changing the user without the matching password (or the password alone) makes authentication fail for every connection the pool tries to open.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/reference/data/sql.html#data.sql.datasource.configuration"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D85",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.tomcat.max-connections"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.tomcat.accept-count"
+        }
+      ],
+      "rationale": "Tomcat processes up to max-connections connections at a time and lets the operating system queue up to accept-count further ones; anything beyond is refused. The number of clients that can be held without an error is therefore the sum of both values, so each setting changes the overload behaviour only in combination with the other.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://tomcat.apache.org/tomcat-10.1-doc/config/http.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D86",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.task.execution.pool.core-size"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.task.execution.pool.queue-capacity"
+        }
+      ],
+      "rationale": "Both values configure the same thread pool: tasks are run by up to core-size threads, and further tasks wait in a queue of queue-capacity entries. Together they determine how many tasks execute in parallel and how many are buffered before the pool has to grow or reject work; a large queue with a small core size serialises work that was meant to run concurrently.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D87",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.task.execution.pool.max-size"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.task.execution.pool.queue-capacity"
+        }
+      ],
+      "rationale": "The thread pool only creates threads beyond its core size once the queue is full. max-size therefore changes behaviour only together with queue-capacity: with the default unbounded queue the pool never grows and max-size is never reached, while a small queue lets the pool grow up to max-size and then reject tasks.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/reference/features/task-execution-and-scheduling.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D88",
+      "kind": "BehavioralDependency",
+      "operation": "path_composition",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.servlet.context-path"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "spring.mvc.servlet.path"
+        }
+      ],
+      "rationale": "The URL under which a controller is reachable is built by concatenating the context path of the application and the path of the dispatcher servlet. Both values are combined into one request mapping, so changing either one moves every endpoint, and clients, health checks and reverse proxies need the combination of both.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D89",
+      "kind": "BehavioralDependency",
+      "operation": "authentication",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.ssl.key-store"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.ssl.key-store-password"
+        }
+      ],
+      "rationale": "To enable TLS the server loads the key store file and unlocks it with the password in one operation. A new key store with the old password, or a new password for the old file, makes loading fail and the web server does not start.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/how-to/webserver.html#howto.webserver.configure-ssl"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D90",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Spring Boot",
+          "name": "logging.logback.rollingpolicy.max-file-size"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "logging.logback.rollingpolicy.max-history"
+        }
+      ],
+      "rationale": "Both values parameterise the same rolling policy of the log file: the file is rolled over when it reaches max-file-size, and archived files are deleted after max-history periods. Together they determine how much log data is kept on disk; raising one without regard to the other can fill a container's file system or discard logs earlier than intended.",
+      "references": [
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html",
+        "https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.file-rotation"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D91",
+      "kind": "BehavioralDependency",
+      "operation": "command_composition",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "ENTRYPOINT"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "CMD"
+        }
+      ],
+      "rationale": "The process started in the container is the concatenation of ENTRYPOINT and CMD: with an exec-form ENTRYPOINT the CMD values are appended as default arguments, without an ENTRYPOINT the CMD is the command itself, and with a shell-form ENTRYPOINT the CMD is ignored. Neither instruction alone determines what runs, so a change to one of them (form or content) alters the effective command line.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#understand-how-cmd-and-entrypoint-interact"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D92",
+      "kind": "BehavioralDependency",
+      "operation": "path_composition",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker",
+          "name": "WORKDIR"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "COPY.dest"
+        }
+      ],
+      "rationale": "A relative destination of COPY is resolved against the current WORKDIR, so the location of the copied files in the image results from joining both values. Changing WORKDIR moves everything that was copied to a relative destination, and later instructions that expect the files at the old location (for example the jar started by the entrypoint) fail.",
+      "references": [
+        "https://docs.docker.com/reference/dockerfile/#workdir",
+        "https://docs.docker.com/reference/dockerfile/#copy"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D93",
+      "kind": "BehavioralDependency",
+      "operation": "network_endpoint",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.host_ip"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.published"
+        }
+      ],
+      "rationale": "A port mapping binds a socket on the host to the pair of host_ip and published port. Only the combination determines from where the service is reachable: the same published port is public on 0.0.0.0 but local-only on 127.0.0.1, and the bind fails if the port is already in use on that address.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#ports"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D94",
+      "kind": "BehavioralDependency",
+      "operation": "network_endpoint",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.published"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.ports.target"
+        }
+      ],
+      "rationale": "published and target are the two ends of one forwarding rule: traffic arriving on the published host port is forwarded to the target port inside the container. Neither value constrains the other, but the rule only works as a pair, so changing one end changes which container port a given host port reaches.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#ports"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D95",
+      "kind": "BehavioralDependency",
+      "operation": "timing",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.healthcheck.interval"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.healthcheck.retries"
+        }
+      ],
+      "rationale": "A container is marked unhealthy after retries consecutive failed checks that run interval apart, so the time until a failure is detected is roughly the product of both values. Tuning one without the other changes how quickly dependants and operators see a failure, or how easily a short hiccup marks the service unhealthy.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#healthcheck"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D96",
+      "kind": "BehavioralDependency",
+      "operation": "timing",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.healthcheck.test"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.healthcheck.timeout"
+        }
+      ],
+      "rationale": "The health check runs the test command and counts it as failed if it has not finished within timeout. Whether a check passes therefore depends on the command and the timeout together: a slower test command (for example one that calls an endpoint which queries the database) needs a longer timeout, otherwise a healthy service is reported as unhealthy.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#healthcheck"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D97",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.cpu_period"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.cpu_quota"
+        }
+      ],
+      "rationale": "The CPU limit enforced by the kernel scheduler is the ratio cpu_quota / cpu_period: the container may run for quota microseconds in every period. Changing either value alone changes the share of CPU the container gets, and with it the amount of throttling.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#cpu_period",
+        "https://docs.docker.com/reference/compose-file/services/#cpu_quota"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D98",
+      "kind": "BehavioralDependency",
+      "operation": "timing",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.deploy.restart_policy.max_attempts"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.deploy.restart_policy.window"
+        }
+      ],
+      "rationale": "max_attempts limits how often a failed container is restarted, and window defines how long a restarted container must run before the restart counts as successful. Together they decide when the platform gives up: a short window lets a crash-looping container count as recovered each time, so max_attempts is never reached.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/deploy/#restart_policy"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D99",
+      "kind": "BehavioralDependency",
+      "operation": "timing",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.stop_signal"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.stop_grace_period"
+        }
+      ],
+      "rationale": "Stopping a container is one operation with two parameters: Compose sends stop_signal and, if the process is still running after stop_grace_period, kills it. How a service shuts down depends on both: a signal the application handles slowly needs a longer grace period, and a signal it ignores makes the grace period a pure delay before the kill.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#stop_signal",
+        "https://docs.docker.com/reference/compose-file/services/#stop_grace_period"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D100",
+      "kind": "BehavioralDependency",
+      "operation": "command_composition",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.entrypoint"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.command"
+        }
+      ],
+      "rationale": "The process Compose starts is the entrypoint followed by the command as its arguments. The two values are combined into one command line, so the same command means something different under another entrypoint, and setting entrypoint in Compose without command drops the default arguments of the image.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#entrypoint",
+        "https://docs.docker.com/reference/compose-file/services/#command"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D101",
+      "kind": "BehavioralDependency",
+      "operation": "path_composition",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.build.context"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.build.dockerfile"
+        }
+      ],
+      "rationale": "A relative build.dockerfile is resolved against build.context, so the Dockerfile that is actually used results from joining both paths. Moving the context without adapting the Dockerfile path makes the build fail or pick up a different Dockerfile.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/build/#context",
+        "https://docs.docker.com/reference/compose-file/build/#dockerfile"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D102",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.logging.options.max-size"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.logging.options.max-file"
+        }
+      ],
+      "rationale": "With the default json-file logging driver a log file is rotated when it reaches max-size and at most max-file files are kept. The disk space a service's logs may occupy is the product of both values, and max-file has no effect unless max-size is set.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#logging",
+        "https://docs.docker.com/engine/logging/drivers/json-file/"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D103",
+      "kind": "BehavioralDependency",
+      "operation": "dependency_resolution",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.groupId"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.artifactId"
+        }
+      ],
+      "rationale": "Maven resolves a dependency by looking up groupId and artifactId together in the repositories. Neither value determines the other, but only the pair identifies the artifact: a correct artifactId under the wrong groupId is not found or, worse, resolves to an unrelated artifact with the same name.",
+      "references": [
+        "https://maven.apache.org/pom.html#Maven_Coordinates"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D104",
+      "kind": "BehavioralDependency",
+      "operation": "dependency_resolution",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.artifactId"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.version"
+        }
+      ],
+      "rationale": "The version is resolved for one specific artifact: the same version number refers to different, possibly non-existent releases for different artifacts. Changing the artifactId (for example after a module was renamed or split) without revisiting the version makes resolution fail or pulls an incompatible release.",
+      "references": [
+        "https://maven.apache.org/pom.html#Maven_Coordinates"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D105",
+      "kind": "BehavioralDependency",
+      "operation": "dependency_resolution",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.scope"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.dependencies.dependency*.optional"
+        }
+      ],
+      "rationale": "When Maven builds the dependency graph it evaluates scope and optional together: scope decides on which classpaths the dependency is available and whether it is passed on at all, optional additionally stops it from being passed on to projects that depend on this one. The effective visibility of a dependency for the build, for the packaged application and for downstream modules is only determined by the combination.",
+      "references": [
+        "https://maven.apache.org/guides/introduction/introduction-to-optional-and-excludes-dependencies.html",
+        "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#dependency-scope"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D106",
+      "kind": "BehavioralDependency",
+      "operation": "path_composition",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.directory"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.build.finalName"
+        }
+      ],
+      "rationale": "The packaging plugins write the artifact to the path formed by joining the build directory and the final name (plus the packaging extension). Both values are combined in the same operation, so changing either one moves the built archive, and everything that picks it up by path has to follow.",
+      "references": [
+        "https://maven.apache.org/pom.html#BaseBuild_Element"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D107",
+      "kind": "BehavioralDependency",
+      "operation": "build_execution",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.resources.resource.directory"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.build.resources.resource.filtering"
+        }
+      ],
+      "rationale": "The resources plugin copies the files of the resource directory to the output directory and, if filtering is enabled, replaces placeholders in exactly those files. Which files have their placeholders substituted is therefore determined by both values together; enabling filtering for a directory that also contains binary files corrupts them.",
+      "references": [
+        "https://maven.apache.org/pom.html#Resources",
+        "https://maven.apache.org/plugins/maven-resources-plugin/examples/filter.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D108",
+      "kind": "BehavioralDependency",
+      "operation": "build_execution",
+      "scope": "intra-technology",
+      "source": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*.executions.execution.phase"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Maven",
+          "name": "project.build.plugins.plugin*.executions.execution.goals.goal"
+        }
+      ],
+      "rationale": "An execution binds a plugin goal to a lifecycle phase, and Maven schedules the pair as one unit. What happens during the build is only determined by the combination: the same goal bound to another phase runs earlier or later than the steps it relies on (or not at all for a shorter build such as mvn package), and a phase change can make a goal run before its inputs exist.",
+      "references": [
+        "https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html",
+        "https://maven.apache.org/pom.html#Plugins"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D109",
+      "kind": "BehavioralDependency",
+      "operation": "resource_capacity",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.deploy.resources.limits.cpu"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Spring Boot",
+          "name": "server.tomcat.threads.max"
+        }
+      ],
+      "rationale": "The CPU limit of the container and the size of Tomcat's worker pool jointly determine the throughput and latency of the application. Up to threads.max requests are processed at the same time, but all their threads share the CPU time the limit grants; many threads under a small limit cause throttling and long response times, while few threads under a generous limit leave capacity unused.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/deploy/#resources",
+        "https://docs.spring.io/spring-boot/appendix/application-properties/index.html"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D110",
+      "kind": "BehavioralDependency",
+      "operation": "command_composition",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.command"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "ENTRYPOINT"
+        }
+      ],
+      "rationale": "When Compose starts a container, the executed command line is the ENTRYPOINT of the image followed by the command from the Compose file. Both values are combined in the same operation: with an exec-form ENTRYPOINT such as [\"java\",\"-jar\",\"app.jar\"] the command values become arguments of the Java process, whereas with a shell-form ENTRYPOINT they are ignored, so the same command has a different effect depending on the ENTRYPOINT.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#command",
+        "https://docs.docker.com/reference/dockerfile/#understand-how-cmd-and-entrypoint-interact"
+      ],
+      "verified": "yes"
+    },
+    {
+      "id": "D111",
+      "kind": "BehavioralDependency",
+      "operation": "path_composition",
+      "scope": "cross-technology",
+      "source": [
+        {
+          "technology": "Docker Compose",
+          "name": "services.<service>.working_dir"
+        }
+      ],
+      "target": [
+        {
+          "technology": "Docker",
+          "name": "ENTRYPOINT"
+        }
+      ],
+      "rationale": "The entrypoint process is started in the working directory that Compose sets, and relative paths in ENTRYPOINT (for example the jar in java -jar app.jar) are resolved against it. The file that is actually executed results from both values together, so a working_dir other than the directory the image was built for makes the container fail to start.",
+      "references": [
+        "https://docs.docker.com/reference/compose-file/services/#working_dir",
+        "https://docs.docker.com/reference/dockerfile/#entrypoint"
+      ],
+      "verified": "yes"
+    }
+  ]
+}
