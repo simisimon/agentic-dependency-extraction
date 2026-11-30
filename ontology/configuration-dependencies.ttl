@@ -1,0 +1,273 @@
+@prefix :     <https://example.org/cdo#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Configuration Dependency Ontology
+# Generated from README.md. The namespace https://example.org/cdo# is a placeholder.
+
+<https://example.org/cdo> a owl:Ontology ;
+    rdfs:label "Configuration Dependency Ontology"@en ;
+    rdfs:comment "Technologies, their artifacts and options, and the dependencies between options."@en ;
+    owl:versionInfo "0.1.0" .
+
+#################################################################
+# Classes
+#################################################################
+
+:Technology a owl:Class ;
+    rdfs:label "Technology"@en ;
+    rdfs:comment "A configurable technology used in software projects, e.g. Spring Boot, Maven, Docker, Docker Compose."@en .
+
+:Artifact a owl:Class ;
+    rdfs:label "Artifact"@en ;
+    rdfs:comment "A technology-specific configuration file in a software project that encodes options from a technology, e.g. application.yml or Dockerfile."@en .
+
+:Option a owl:Class ;
+    rdfs:label "Option"@en ;
+    rdfs:comment "A configuration option of a technology. It is identified by its technology and name and can appear in several artifacts of that technology. Option names may contain placeholders: <name> for an entity the user defines (the same placeholder within one dependency refers to the same entity; numbered placeholders such as <service1>, <service2> may differ) and * for a free, user-defined keys."@en .
+
+:Dependency a owl:Class ;
+    rdfs:label "Dependency"@en ;
+    rdfs:comment "A relationship between options. Every dependency points from its source options to its target options; what source and target mean depends on the kind of dependency."@en .
+
+:ValueRelationship a owl:Class ;
+    rdfs:subClassOf :Dependency ;
+    rdfs:label "Value relationship"@en ;
+    rdfs:comment "The values of two or more options must satisfy a relation. Direction: less_than, less_or_equal: source = lesser, target = greater. contains: source = part, target = whole. derived_from, refers_to: source = provider, target = consumer. equal, not_equal: no direction, all options are sources."@en .
+
+:Override a owl:Class ;
+    rdfs:subClassOf :Dependency ;
+    rdfs:label "Override"@en ;
+    rdfs:comment "When set, the value of the source option overrides the value of the target option."@en .
+
+:ControlDependency a owl:Class ;
+    rdfs:subClassOf :Dependency ;
+    rdfs:label "Control dependency"@en ;
+    rdfs:comment "The value of the source option decides whether the target option takes effect."@en .
+
+:BehavioralDependency a owl:Class ;
+    rdfs:subClassOf :Dependency ;
+    rdfs:label "Behavioral dependency"@en ;
+    rdfs:comment "Two or more options together shape one behavior of the system due to an operation that is performed. No direction: all options are sources."@en .
+
+# Every dependency is exactly one of the four kinds.
+:Dependency owl:disjointUnionOf ( :ValueRelationship :Override :ControlDependency :BehavioralDependency ) .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( :Technology :Artifact :Option :Dependency :Relation :Operation :Scope ) .
+
+#################################################################
+# Enumerations (named individuals, each with its definition)
+#################################################################
+
+:Scope a owl:Class ;
+    rdfs:label "Scope"@en ;
+    owl:equivalentClass [ a owl:Class ; owl:oneOf ( :intra-technology :cross-technology ) ] .
+
+:intra-technology a owl:NamedIndividual , :Scope ;
+    rdfs:label "intra-technology"@en ;
+    rdfs:comment "All options belong to the same technology (including options in the same artifact)."@en .
+
+:cross-technology a owl:NamedIndividual , :Scope ;
+    rdfs:label "cross-technology"@en ;
+    rdfs:comment "The options belong to at least two different technologies."@en .
+
+:Relation a owl:Class ;
+    rdfs:label "Relation"@en ;
+    owl:equivalentClass [ a owl:Class ; owl:oneOf ( :equal :not_equal :less_than :less_or_equal :contains :derived_from :refers_to ) ] .
+
+:equal a owl:NamedIndividual , :Relation ;
+    rdfs:label "equal"@en ;
+    rdfs:comment "Values must be identical."@en .
+
+:not_equal a owl:NamedIndividual , :Relation ;
+    rdfs:label "not_equal"@en ;
+    rdfs:comment "Values must differ."@en .
+
+:less_than a owl:NamedIndividual , :Relation ;
+    rdfs:label "less_than"@en ;
+    rdfs:comment "The value of the lesser option (source) must be strictly smaller than that of the greater option (target)."@en .
+
+:less_or_equal a owl:NamedIndividual , :Relation ;
+    rdfs:label "less_or_equal"@en ;
+    rdfs:comment "The value of the lesser option (source) must not exceed that of the greater option (target)."@en .
+
+:contains a owl:NamedIndividual , :Relation ;
+    rdfs:label "contains"@en ;
+    rdfs:comment "The value of the part option (source) must appear as part of the value of the whole option (target)."@en .
+
+:derived_from a owl:NamedIndividual , :Relation ;
+    rdfs:label "derived_from"@en ;
+    rdfs:comment "The value of the consumer option (target) is computed from the value of the provider option (source)."@en .
+
+:refers_to a owl:NamedIndividual , :Relation ;
+    rdfs:label "refers_to"@en ;
+    rdfs:comment "The value of the consumer option (target) names an entity (name or path) that the provider option (source) defines."@en .
+
+:Operation a owl:Class ;
+    rdfs:label "Operation"@en ;
+    owl:equivalentClass [ a owl:Class ; owl:oneOf ( :network_endpoint :authentication :path_composition :command_composition :resource_capacity :timing :build_execution ) ] .
+
+:network_endpoint a owl:NamedIndividual , :Operation ;
+    rdfs:label "network_endpoint"@en ;
+    rdfs:comment "The values together identify the endpoint that is bound, connected to or forwarded."@en .
+
+:authentication a owl:NamedIndividual , :Operation ;
+    rdfs:label "authentication"@en ;
+    rdfs:comment "The values are presented together to authenticate or unlock a protected resource."@en .
+
+:path_composition a owl:NamedIndividual , :Operation ;
+    rdfs:label "path_composition"@en ;
+    rdfs:comment "The values are joined into one file-system path or URL."@en .
+
+:command_composition a owl:NamedIndividual , :Operation ;
+    rdfs:label "command_composition"@en ;
+    rdfs:comment "The values are combined into the command line of the started process."@en .
+
+:resource_capacity a owl:NamedIndividual , :Operation ;
+    rdfs:label "resource_capacity"@en ;
+    rdfs:comment "The values are combined, typically arithmetically, into the size of a pool, queue, quota or storage budget."@en .
+
+:timing a owl:NamedIndividual , :Operation ;
+    rdfs:label "timing"@en ;
+    rdfs:comment "The values together determine when or after how long a lifecycle action happens."@en .
+
+:build_execution a owl:NamedIndividual , :Operation ;
+    rdfs:label "build_execution"@en ;
+    rdfs:comment "The values together determine what a build step does and when it runs."@en .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( :intra-technology :cross-technology
+                          :equal :not_equal :less_than :less_or_equal :contains :derived_from :refers_to
+                          :network_endpoint :authentication :path_composition :command_composition
+                          :resource_capacity :timing :build_execution ) .
+
+#################################################################
+# Object properties
+#################################################################
+
+:technology a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "technology"@en ;
+    rdfs:comment "The technology an artifact or option belongs to."@en ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( :Artifact :Option ) ] ;
+    rdfs:range :Technology .
+
+:artifacts a owl:ObjectProperty ;
+    rdfs:label "artifacts"@en ;
+    rdfs:comment "An artifact in which the option can appear."@en ;
+    rdfs:domain :Option ;
+    rdfs:range :Artifact .
+
+:involves a owl:ObjectProperty ;
+    rdfs:label "involves"@en ;
+    rdfs:comment "Any option that takes part in the dependency, as source or target."@en ;
+    rdfs:domain :Dependency ;
+    rdfs:range :Option .
+
+:source a owl:ObjectProperty ;
+    rdfs:subPropertyOf :involves ;
+    rdfs:label "source"@en ;
+    rdfs:comment "An option on the source side of the dependency (lesser, part, provider, overriding or controller; all options for undirected dependencies)."@en ;
+    rdfs:domain :Dependency ;
+    rdfs:range :Option .
+
+:target a owl:ObjectProperty ;
+    rdfs:subPropertyOf :involves ;
+    rdfs:label "target"@en ;
+    rdfs:comment "An option on the target side of the dependency (greater, whole, consumer, overridden or controlled; empty for undirected dependencies)."@en ;
+    rdfs:domain :Dependency ;
+    rdfs:range :Option .
+
+:scope a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "scope"@en ;
+    rdfs:domain :Dependency ;
+    rdfs:range :Scope .
+
+:relation a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "relation"@en ;
+    rdfs:domain :ValueRelationship ;
+    rdfs:range :Relation .
+
+:operation a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:label "operation"@en ;
+    rdfs:domain :BehavioralDependency ;
+    rdfs:range :Operation .
+
+#################################################################
+# Data properties
+#################################################################
+
+:name a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "name"@en ;
+    rdfs:domain [ a owl:Class ; owl:unionOf ( :Technology :Artifact :Option ) ] ;
+    rdfs:range xsd:string .
+
+:version a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "version"@en ;
+    rdfs:domain :Technology ;
+    rdfs:range xsd:string .
+
+:format a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "format"@en ;
+    rdfs:comment "File format of the artifact, e.g. properties, yaml, xml, dockerfile."@en ;
+    rdfs:domain :Artifact ;
+    rdfs:range xsd:string .
+
+:filePattern a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "filePattern"@en ;
+    rdfs:comment "Glob pattern that recognizes the artifact in a project, e.g. application*.{yml,yaml}."@en ;
+    rdfs:domain :Artifact ;
+    rdfs:range xsd:string .
+
+:defaultValue a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "defaultValue"@en ;
+    rdfs:domain :Option ;
+    rdfs:range xsd:string .
+
+:rationale a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:label "rationale"@en ;
+    rdfs:comment "Why the dependency exists and what happens if it is violated."@en ;
+    rdfs:domain :Dependency ;
+    rdfs:range xsd:string .
+
+#################################################################
+# Restrictions and keys
+#################################################################
+
+:Technology rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :name ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+    owl:hasKey ( :name ) .
+
+:Artifact rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :name ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :format ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :filePattern ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :technology ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ;
+    owl:hasKey ( :technology :name ) .
+
+:Option rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :name ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :technology ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :artifacts ; owl:minCardinality "1"^^xsd:nonNegativeInteger ] ;
+    owl:hasKey ( :technology :name ) .
+
+:Dependency rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :rationale ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :scope ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :source ; owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+
+:ValueRelationship rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :relation ; owl:cardinality "1"^^xsd:nonNegativeInteger ] .
+
+:Override rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :target ; owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+
+:ControlDependency rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :target ; owl:minCardinality "1"^^xsd:nonNegativeInteger ] .
+
+:BehavioralDependency rdfs:subClassOf
+    [ a owl:Restriction ; owl:onProperty :operation ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :source ; owl:minCardinality "2"^^xsd:nonNegativeInteger ] ,
+    [ a owl:Restriction ; owl:onProperty :target ; owl:maxCardinality "0"^^xsd:nonNegativeInteger ] .

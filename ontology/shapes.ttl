@@ -1,0 +1,187 @@
+@prefix :     <https://example.org/cdo#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# SHACL shapes for the Configuration Dependency Ontology.
+# OWL works under the open-world assumption, so a missing value is never an error there.
+# These shapes close that gap and add the rules OWL cannot express:
+# required values, the direction rules per relation, scope consistency,
+# and that an option's artifacts belong to its technology.
+
+<https://example.org/cdo/shapes> a owl:Ontology ;
+    owl:imports <https://example.org/cdo> ;
+    sh:declare [
+        sh:prefix "cdo" ;
+        sh:namespace "https://example.org/cdo#"^^xsd:anyURI
+    ] .
+
+#################################################################
+# Technology, Artifact, Option
+#################################################################
+
+:TechnologyShape a sh:NodeShape ;
+    sh:targetClass :Technology ;
+    sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :version ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+:ArtifactShape a sh:NodeShape ;
+    sh:targetClass :Artifact ;
+    sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :format ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :filePattern ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :technology ; sh:class :Technology ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+:OptionShape a sh:NodeShape ;
+    sh:targetClass :Option ;
+    sh:property [ sh:path :name ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :defaultValue ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :technology ; sh:class :Technology ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :artifacts ; sh:class :Artifact ; sh:minCount 1 ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "An artifact of this option belongs to a different technology than the option." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this cdo:technology ?t ;
+                      cdo:artifacts ?value .
+                ?value cdo:technology ?at .
+                FILTER (?at != ?t)
+            }"""
+    ] .
+
+#################################################################
+# All dependencies
+#################################################################
+
+:DependencyShape a sh:NodeShape ;
+    sh:targetClass :Dependency , :ValueRelationship , :Override , :ControlDependency , :BehavioralDependency ;
+    sh:property [ sh:path :rationale ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :scope ; sh:in ( :intra-technology :cross-technology ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path :source ; sh:class :Option ; sh:minCount 1 ] ;
+    sh:property [ sh:path :target ; sh:class :Option ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "An option is both source and target of the same dependency." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this cdo:source ?value ;
+                      cdo:target ?value .
+            }"""
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Scope is intra-technology, but the options belong to different technologies." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this cdo:scope cdo:intra-technology .
+                $this cdo:source|cdo:target ?a .
+                $this cdo:source|cdo:target ?b .
+                ?a cdo:technology ?ta .
+                ?b cdo:technology ?tb .
+                FILTER (?ta != ?tb)
+            }"""
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Scope is cross-technology, but all options belong to the same technology." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this cdo:scope cdo:cross-technology .
+                FILTER NOT EXISTS {
+                    $this cdo:source|cdo:target ?a .
+                    $this cdo:source|cdo:target ?b .
+                    ?a cdo:technology ?ta .
+                    ?b cdo:technology ?tb .
+                    FILTER (?ta != ?tb)
+                }
+            }"""
+    ] .
+
+#################################################################
+# Value relationships: direction rules per relation
+#################################################################
+
+:ValueRelationshipShape a sh:NodeShape ;
+    sh:targetClass :ValueRelationship ;
+    sh:property [
+        sh:path :relation ;
+        sh:in ( :equal :not_equal :less_than :less_or_equal :contains :derived_from :refers_to ) ;
+        sh:minCount 1 ; sh:maxCount 1
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "less_than, less_or_equal and contains need exactly one source (lesser / part) and exactly one target (greater / whole)." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this cdo:relation ?r .
+                FILTER (?r IN (cdo:less_than, cdo:less_or_equal, cdo:contains))
+                {
+                    $this cdo:source ?s1, ?s2 . FILTER (?s1 != ?s2)
+                } UNION {
+                    $this cdo:target ?t1, ?t2 . FILTER (?t1 != ?t2)
+                } UNION {
+                    FILTER NOT EXISTS { $this cdo:target ?t }
+                }
+            }"""
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "derived_from and refers_to need at least one target (consumer)." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT $this WHERE {
+                $this cdo:relation ?r .
+                FILTER (?r IN (cdo:derived_from, cdo:refers_to))
+                FILTER NOT EXISTS { $this cdo:target ?t }
+            }"""
+    ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "equal and not_equal have no direction: put all options into source (at least two) and leave target empty." ;
+        sh:prefixes <https://example.org/cdo/shapes> ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this cdo:relation ?r .
+                FILTER (?r IN (cdo:equal, cdo:not_equal))
+                {
+                    $this cdo:target ?t .
+                } UNION {
+                    FILTER NOT EXISTS { $this cdo:source ?s1, ?s2 . FILTER (?s1 != ?s2) }
+                }
+            }"""
+    ] .
+
+#################################################################
+# Override, Control, Behavior
+#################################################################
+
+:OverrideShape a sh:NodeShape ;
+    sh:targetClass :Override ;
+    sh:property [ sh:path :target ; sh:minCount 1 ;
+                  sh:message "An override needs at least one target (overridden option)." ] .
+
+:ControlDependencyShape a sh:NodeShape ;
+    sh:targetClass :ControlDependency ;
+    sh:property [ sh:path :target ; sh:minCount 1 ;
+                  sh:message "A control dependency needs at least one target (controlled option)." ] .
+
+:BehavioralDependencyShape a sh:NodeShape ;
+    sh:targetClass :BehavioralDependency ;
+    sh:property [
+        sh:path :operation ;
+        sh:in ( :network_endpoint :authentication :path_composition :command_composition
+                :resource_capacity :timing :build_execution ) ;
+        sh:minCount 1 ; sh:maxCount 1
+    ] ;
+    sh:property [ sh:path :source ; sh:minCount 2 ;
+                  sh:message "A behavior dependency needs at least two options, all in source." ] ;
+    sh:property [ sh:path :target ; sh:maxCount 0 ;
+                  sh:message "A behavior dependency has no direction: leave target empty." ] .
