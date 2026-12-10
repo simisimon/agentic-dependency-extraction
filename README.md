@@ -1,109 +1,85 @@
+# Agentic Dependency Extraction
 
-Technology:
-    name: str
-    version: Optional[str]
+## Knowledge graph (Neo4j)
 
-Artifact:
-    name: str
-    format: str
-    filePattern: str
-    technology: Technology
+The technologies (`data/technologies`) and the verified dependencies (`data/dependencies/dependencies_ontology.json`) are loaded into Neo4j. An LLM agent traverses the graph to find concrete dependency instances in a project.
 
-    Example: Spring Boot has two artifacts:
-        application.properties (format: properties, filePattern: application*.properties)
-        application.yml        (format: yaml,       filePattern: application*.{yml,yaml})
-    Profile files (e.g. application-docker.yml) are covered by the file patterns.
+### Setup
 
-Option:
-    name: str
-    defaultValue: Optional[str]
-    technology: Technology
-    artifacts: list[Artifact]
+```bash
+docker compose -f neo4j.compose.yml up -d
+pip install -r requirements.txt
+python -m src.kg.load --dry-run   # build only, print summary and unresolved options
+python -m src.kg.load --reset     # (re)load; --reset keeps extracted project instances
+```
 
-    An option belongs to a technology and can appear in several of its artifacts
-    (e.g. server.port in both application.properties and application.yml).
-    An option is identified by its technology and name.
+The browser UI runs at http://localhost:7474.
 
-Option names (placeholders):
-    <name>: a named entity that the user defines in the artifact, e.g. <service>, <network>, <volume>, <secret>, <lib>
-            Within one dependency, the same placeholder refers to the same entity.
-            Numbered placeholders refer to possibly different entities, e.g. <service1>, <service2>.
-    *:      a free, user-defined key, e.g. ENV.*, ARG.*
-            In a dependency, * is replaced by the concrete key, e.g. ENV.JAVA_TOOL_OPTIONS.
-    A parent path stands for the option group below it.
+| Environment variable | Default |
+|---|---|
+| `NEO4J_URI` | `bolt://localhost:7687` |
+| `NEO4J_USER` | `neo4j` |
+| `NEO4J_PASSWORD` | `password` |
 
-scope(enum):
-    intra-technology: All options belong to the same technology (including options in the same artifact)
-    cross-technology: The options belong to at least two different technologies
+### Knowledge layer
 
-relation(enum):
-    equal: Values must be identical
-    not_equal: Values must differ
-    less_than: The value of the lesser option must be strictly smaller than that of the greater option
-    less_or_equal: The value of the lesser option must not exceed that of the greater option
-    contains: One value must appear as part of another (e.g. host name inside a URL)
-    derived_from: The value of the consumer option is computed from the value of the provider option
-    refers_to: The value of the consumer option names an entity (name or path) that the provider option defines
+```cypher
+(:Technology {name, version, description})
 
-operation(enum):
-    network_endpoint: The values together identify the endpoint that is bound, connected to or forwarded
-    authentication: The values are presented together to authenticate or unlock a protected resource
-    path_composition: The values are joined into one file-system path or URL
-    command_composition: The values are combined into the command line of the started process
-    resource_capacity: The values are combined, typically arithmetically, into the size of a pool, queue, quota or storage budget
-    timing: The values together determine when or after how long a lifecycle action happens
-    dependency_resolution: The values are evaluated together when a dependency is identified and resolved
-    build_execution: The values together determine what a build step does and when it runs
+(:Artifact {uid, name, filePatterns, format, formats})-[:OF]->(:Technology)
 
-Direction (source and target):
-    Every dependency has two lists of options, source and target.
-    What the two sides mean depends on the kind of dependency:
+(:Option {uid, technology, name, defaultValue, catalog, concrete, wildcard})
+  -[:OF]->(:Technology)
+  -[:APPEARS_IN]->(:Artifact)
+  -[:INSTANCE_OF]->(:Option)         // only concrete keys, see below
 
-    less_than, less_or_equal:  source = lesser,      target = greater
-    contains:                  source = part,        target = whole (the part appears inside the whole)
-    derived_from, refers_to:   source = provider,    target = consumer
-    Override:                  source = overriding,  target = overridden
-    ControlDependency:         source = controller,  target = controlled
-    equal, not_equal,
-    BehaviorDependency:        no direction; all options go into source, target stays empty
+(:Dependency:ValueRelationship|Override|ControlDependency|BehavioralDependency
+  {id, kind, definition, scope, relation, operation, directed, rationale, references, verified})
+  -[:SOURCE {role, position}]->(:Option)
+  -[:TARGET {role, position}]->(:Option)
+```
 
-    Both sides can hold several options, e.g. derived_from with source = [project.artifactId, project.version]
-    and target = [COPY.src].
+- `directed` is `false` for `equal`, `not_equal` and `BehavioralDependency`.
+- `role` names the side: `lesser`/`greater`, `part`/`whole`, `provider`/`consumer`, `overriding`/`overridden`, `controller`/`controlled`, or `member` for undirected dependencies.
 
-Dependency:
-    definition: str  (description of the dependency kind, the same for all dependencies of a kind; an OWL class description, not a property of a single dependency)
-    rationale: str
-    scope: scope
-    source: list[Option]
-    target: list[Option]
+### Options missing from the catalog
 
+Dependencies only use concrete options. Some of them are concrete keys that the technology catalogs list only as a wildcard, e.g. `ENV.JAVA_TOOL_OPTIONS` under `ENV.*`. The import adds these as their own options and leaves the data files unchanged:
 
-ValueRelationship(Dependency):
-    definition: "The values of two or more options must satisfy a relation."
-    rationale: str
-    scope: scope
-    relation: relation
-    source: list[Option]
-    target: list[Option]
+```cypher
+(:Option {name: "ENV.JAVA_TOOL_OPTIONS", concrete: true})-[:INSTANCE_OF]->(:Option {name: "ENV.*"})
+```
 
-Override(Dependency):
-    definition: "When set, the value of the source option overrides the value of the target option."
-    rationale: str
-    scope: scope
-    source: list[Option]
-    target: list[Option]
+Any other option that is missing from the catalog, such as a group path like `ENV`, stops the import with an error.
 
-ControlDependency(Dependency):
-    definition: "The value of the source option decides whether the target option takes effect."
-    rationale: str
-    scope: scope
-    source: list[Option]
-    target: list[Option]
+### Project instances (written by the agent)
 
-BehaviorDependency(Dependency):
-    definition: "Two or more options together shape one behavior of the system due to an operation that is performed."
-    rationale: str
-    scope: scope
-    operation: operation
-    source: list[Option]
-    target: list[Option]
+```cypher
+(:Project {name})
+
+(:File {project, path})-[:IN_PROJECT]->(:Project)
+
+(:OptionValue {project, file, key, value, line})
+  -[:INSTANCE_OF]->(:Option)
+  -[:IN_FILE]->(:File)
+
+(:DependencyInstance {uid, holds, explanation})
+  -[:INSTANCE_OF]->(:Dependency)
+  -[:INVOLVES]->(:OptionValue)
+  -[:IN_PROJECT]->(:Project)
+```
+
+### Agent tools
+
+The tools are implemented in [`src/kg/tools.py`](src/kg/tools.py). Their tool specs are in `TOOL_SPECS`.
+
+| Tool | Purpose |
+|---|---|
+| `detect_technologies(files)` | Match project files against the artifact file patterns. |
+| `candidate_dependencies(technologies, scope=None)` | Dependencies whose options all belong to these technologies. |
+| `dependency_details(dependency_id)` | Options with side, role, artifact, default value and, for concrete keys, the wildcard option. |
+| `option_details(technology, name)` | Wildcard (for concrete keys), concrete keys (for wildcard options) and dependencies of an option. |
+| `search_options(technology, text)` | Find options by name. |
+| `record_dependency_instance(project, dependency_id, values, holds, explanation)` | Store a concrete dependency instance with its evidence. |
+
+A typical traversal runs `detect_technologies`, then `candidate_dependencies`, then `dependency_details` for each candidate. The agent then looks up the values in the project files and finishes with `record_dependency_instance`.

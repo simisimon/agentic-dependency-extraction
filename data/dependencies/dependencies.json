@@ -226,69 +226,6 @@
       "verified": "yes"
     },
     {
-      "id": "D09",
-      "kind": "override",
-      "scope": "cross-technology",
-      "technologies": [
-        "Docker",
-        "Docker-Compose"
-      ],
-      "artifacts": [
-        "Dockerfile",
-        "compose.yaml"
-      ],
-      "options": [
-        {
-          "technology": "Docker-Compose",
-          "artifact": "compose.yaml",
-          "option": "services.<service>.environment",
-          "role": "overrides"
-        },
-        {
-          "technology": "Docker",
-          "artifact": "Dockerfile",
-          "option": "ENV",
-          "role": "overridden"
-        }
-      ],
-      "rationale": "ENV in the Dockerfile bakes a default value into the image, while environment in Compose sets the variable when the container is created. For identical variable names the Compose value wins at runtime (precedence: environment > env_file > image ENV). The ENV value is thus only effective if the Compose file does not set the same variable.",
-      "references": [
-        "https://docs.docker.com/reference/dockerfile/#env",
-        "https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D10",
-      "kind": "override",
-      "scope": "intra-technology",
-      "technologies": [
-        "Docker-Compose"
-      ],
-      "artifacts": [
-        "compose.yaml"
-      ],
-      "options": [
-        {
-          "technology": "Docker-Compose",
-          "artifact": "compose.yaml",
-          "option": "services.<service>.environment",
-          "role": "overrides"
-        },
-        {
-          "technology": "Docker-Compose",
-          "artifact": "compose.yaml",
-          "option": "services.<service>.env_file",
-          "role": "overridden"
-        }
-      ],
-      "rationale": "environment and env_file both set variables in the container of the same service. If the same variable name occurs in both, the value from environment takes precedence and the entry in the env file is ignored. A change in the env file therefore has no effect while environment defines the same name.",
-      "references": [
-        "https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/"
-      ],
-      "verified": "yes"
-    },
-    {
       "id": "D70",
       "kind": "value_relationship",
       "relation": "refers_to",
@@ -417,69 +354,6 @@
       "verified": "yes"
     },
     {
-      "id": "D15",
-      "kind": "value_relationship",
-      "relation": "derived_from",
-      "scope": "cross-technology",
-      "technologies": [
-        "Maven",
-        "Spring"
-      ],
-      "artifacts": [
-        "application.properties",
-        "pom.xml"
-      ],
-      "options": [
-        {
-          "technology": "Maven",
-          "artifact": "pom.xml",
-          "option": "project.profiles.profile.properties",
-          "role": "provider"
-        },
-        {
-          "technology": "Spring",
-          "artifact": "application.properties",
-          "option": "spring.profiles.active",
-          "role": "consumer"
-        }
-      ],
-      "rationale": "A property defined in a Maven profile can be injected into spring.profiles.active through resource filtering (e.g. spring.profiles.active=@spring.profiles.active@), which spring-boot-starter-parent enables for application*.properties with the @..@ delimiter. The value is fixed at build time, so the packaged application always starts with that Spring profile. The Maven property must exist in every build (in each profile or as a default), otherwise the literal placeholder ends up in the packaged file, and its value must name an existing Spring profile.",
-      "references": [
-        "https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html#howto.properties-and-configuration.expand-properties.maven"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D74",
-      "kind": "control",
-      "scope": "intra-technology",
-      "technologies": [
-        "Maven"
-      ],
-      "artifacts": [
-        "pom.xml"
-      ],
-      "options": [
-        {
-          "technology": "Maven",
-          "artifact": "pom.xml",
-          "option": "project.profiles.profile.activation",
-          "role": "controller"
-        },
-        {
-          "technology": "Maven",
-          "artifact": "pom.xml",
-          "option": "project.profiles.profile.properties",
-          "role": "controlled"
-        }
-      ],
-      "rationale": "The properties of a Maven profile only apply when the profile is active, which is decided by its activation element (activeByDefault, property, JDK, OS, file) or by -P on the command line. An activeByDefault profile is deactivated as soon as any other profile is activated explicitly, so its properties silently disappear, and every value built from them (for example through resource filtering) changes or stays unresolved.",
-      "references": [
-        "https://maven.apache.org/guides/introduction/introduction-to-profiles.html"
-      ],
-      "verified": "yes"
-    },
-    {
       "id": "D16",
       "kind": "value_relationship",
       "relation": "refers_to",
@@ -547,72 +421,6 @@
         "https://maven.apache.org/pom.html#BaseBuild_Element",
         "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
         "https://docs.docker.com/reference/dockerfile/#copy"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D17",
-      "kind": "value_relationship",
-      "relation": "refers_to",
-      "scope": "cross-technology",
-      "technologies": [
-        "Docker",
-        "Docker-Compose"
-      ],
-      "artifacts": [
-        "Dockerfile",
-        "compose.yaml"
-      ],
-      "options": [
-        {
-          "technology": "Docker-Compose",
-          "artifact": "compose.yaml",
-          "option": "services.<service>.build.args",
-          "role": "provider"
-        },
-        {
-          "technology": "Docker",
-          "artifact": "Dockerfile",
-          "option": "ARG",
-          "role": "consumer"
-        }
-      ],
-      "rationale": "build.args passes build-time values to the Dockerfile, where each of them is only picked up by an ARG instruction with exactly the same name (e.g. JAR_FILE); the passed value then replaces the ARG's default. An argument without a matching ARG is ignored with only a warning, and an ARG that is neither passed nor has a default is empty. The key names in Compose and the ARG names in the Dockerfile must therefore be kept in sync.",
-      "references": [
-        "https://docs.docker.com/reference/compose-file/build/#args",
-        "https://docs.docker.com/reference/dockerfile/#arg"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D75",
-      "kind": "value_relationship",
-      "relation": "derived_from",
-      "scope": "intra-technology",
-      "technologies": [
-        "Docker"
-      ],
-      "artifacts": [
-        "Dockerfile"
-      ],
-      "options": [
-        {
-          "technology": "Docker",
-          "artifact": "Dockerfile",
-          "option": "ARG",
-          "role": "provider"
-        },
-        {
-          "technology": "Docker",
-          "artifact": "Dockerfile",
-          "option": "ENV",
-          "role": "consumer"
-        }
-      ],
-      "rationale": "ARG values exist only at build time and are not available in the running container. If a value is needed at runtime it must be copied into an environment variable (ENV X=${X}). The ENV instruction must come after the ARG and in the same build stage, because an ARG is only visible in the stage that declares it; otherwise ENV is set to an empty string.",
-      "references": [
-        "https://docs.docker.com/reference/dockerfile/#arg",
-        "https://docs.docker.com/reference/dockerfile/#env"
       ],
       "verified": "yes"
     },
@@ -1268,36 +1076,6 @@
       "rationale": "dependencyManagement (directly, inherited from a parent, or imported as a BOM) defines versions for dependencies without adding them to the build. A dependency declared in dependencies may therefore omit <version> and receives the managed one; if it does specify a version, that explicit version overrides the managed one. Removing the management entry breaks version-less declarations ('dependencies.dependency.version is missing'), and an explicit version silently decouples the dependency from the centrally managed, mutually tested set.",
       "references": [
         "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html#dependency-management"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D37",
-      "kind": "control",
-      "scope": "intra-technology",
-      "technologies": [
-        "Maven"
-      ],
-      "artifacts": [
-        "pom.xml"
-      ],
-      "options": [
-        {
-          "technology": "Maven",
-          "artifact": "pom.xml",
-          "option": "project.build.pluginManagement.plugins.plugin*",
-          "role": "controlled"
-        },
-        {
-          "technology": "Maven",
-          "artifact": "pom.xml",
-          "option": "project.build.plugins.plugin*",
-          "role": "controller"
-        }
-      ],
-      "rationale": "pluginManagement only supplies default configuration and versions for plugins; it does not bind them to the build. A plugin becomes active only when it is also declared under build/plugins (in the same pom or a child), where version and configuration may then be omitted and are taken from pluginManagement. Configuration placed in pluginManagement for a plugin that is never declared in build/plugins (and not bound by the packaging's default lifecycle) therefore has no effect at all.",
-      "references": [
-        "https://maven.apache.org/pom.html#Plugin_Management"
       ],
       "verified": "yes"
     },

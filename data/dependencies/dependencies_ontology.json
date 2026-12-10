@@ -174,51 +174,6 @@
       "verified": "yes"
     },
     {
-      "id": "D09",
-      "kind": "Override",
-      "scope": "cross-technology",
-      "source": [
-        {
-          "technology": "Docker Compose",
-          "name": "services.<service>.environment"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Docker",
-          "name": "ENV"
-        }
-      ],
-      "rationale": "ENV in the Dockerfile bakes a default value into the image, while environment in Compose sets the variable when the container is created. For identical variable names the Compose value wins at runtime (precedence: environment > env_file > image ENV). The ENV value is thus only effective if the Compose file does not set the same variable.",
-      "references": [
-        "https://docs.docker.com/reference/dockerfile/#env",
-        "https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D10",
-      "kind": "Override",
-      "scope": "intra-technology",
-      "source": [
-        {
-          "technology": "Docker Compose",
-          "name": "services.<service>.environment"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Docker Compose",
-          "name": "services.<service>.env_file"
-        }
-      ],
-      "rationale": "environment and env_file both set variables in the container of the same service. If the same variable name occurs in both, the value from environment takes precedence and the entry in the env file is ignored. A change in the env file therefore has no effect while environment defines the same name.",
-      "references": [
-        "https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/"
-      ],
-      "verified": "yes"
-    },
-    {
       "id": "D70",
       "kind": "ValueRelationship",
       "relation": "refers_to",
@@ -313,51 +268,6 @@
       "verified": "yes"
     },
     {
-      "id": "D15",
-      "kind": "ValueRelationship",
-      "relation": "derived_from",
-      "scope": "cross-technology",
-      "source": [
-        {
-          "technology": "Maven",
-          "name": "project.profiles.profile.properties"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Spring Boot",
-          "name": "spring.profiles.active"
-        }
-      ],
-      "rationale": "A property defined in a Maven profile can be injected into spring.profiles.active through resource filtering (e.g. spring.profiles.active=@spring.profiles.active@), which spring-boot-starter-parent enables for application*.properties with the @..@ delimiter. The value is fixed at build time, so the packaged application always starts with that Spring profile. The Maven property must exist in every build (in each profile or as a default), otherwise the literal placeholder ends up in the packaged file, and its value must name an existing Spring profile.",
-      "references": [
-        "https://docs.spring.io/spring-boot/how-to/properties-and-configuration.html#howto.properties-and-configuration.expand-properties.maven"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D74",
-      "kind": "ControlDependency",
-      "scope": "intra-technology",
-      "source": [
-        {
-          "technology": "Maven",
-          "name": "project.profiles.profile.activation"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Maven",
-          "name": "project.profiles.profile.properties"
-        }
-      ],
-      "rationale": "The properties of a Maven profile only apply when the profile is active, which is decided by its activation element (activeByDefault, property, JDK, OS, file) or by -P on the command line. An activeByDefault profile is deactivated as soon as any other profile is activated explicitly, so its properties silently disappear, and every value built from them (for example through resource filtering) changes or stays unresolved.",
-      "references": [
-        "https://maven.apache.org/guides/introduction/introduction-to-profiles.html"
-      ],
-      "verified": "yes"
-    },
-    {
       "id": "D16",
       "kind": "ValueRelationship",
       "relation": "refers_to",
@@ -403,54 +313,6 @@
         "https://maven.apache.org/pom.html#BaseBuild_Element",
         "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
         "https://docs.docker.com/reference/dockerfile/#copy"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D17",
-      "kind": "ValueRelationship",
-      "relation": "refers_to",
-      "scope": "cross-technology",
-      "source": [
-        {
-          "technology": "Docker Compose",
-          "name": "services.<service>.build.args"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Docker",
-          "name": "ARG"
-        }
-      ],
-      "rationale": "build.args passes build-time values to the Dockerfile, where each of them is only picked up by an ARG instruction with exactly the same name (e.g. JAR_FILE); the passed value then replaces the ARG's default. An argument without a matching ARG is ignored with only a warning, and an ARG that is neither passed nor has a default is empty. The key names in Compose and the ARG names in the Dockerfile must therefore be kept in sync.",
-      "references": [
-        "https://docs.docker.com/reference/compose-file/build/#args",
-        "https://docs.docker.com/reference/dockerfile/#arg"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D75",
-      "kind": "ValueRelationship",
-      "relation": "derived_from",
-      "scope": "intra-technology",
-      "source": [
-        {
-          "technology": "Docker",
-          "name": "ARG"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Docker",
-          "name": "ENV"
-        }
-      ],
-      "rationale": "ARG values exist only at build time and are not available in the running container. If a value is needed at runtime it must be copied into an environment variable (ENV X=${X}). The ENV instruction must come after the ARG and in the same build stage, because an ARG is only visible in the stage that declares it; otherwise ENV is set to an empty string.",
-      "references": [
-        "https://docs.docker.com/reference/dockerfile/#arg",
-        "https://docs.docker.com/reference/dockerfile/#env"
       ],
       "verified": "yes"
     },
@@ -904,28 +766,6 @@
       "verified": "yes"
     },
     {
-      "id": "D37",
-      "kind": "ControlDependency",
-      "scope": "intra-technology",
-      "source": [
-        {
-          "technology": "Maven",
-          "name": "project.build.plugins.plugin*"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Maven",
-          "name": "project.build.pluginManagement.plugins.plugin*"
-        }
-      ],
-      "rationale": "pluginManagement only supplies default configuration and versions for plugins; it does not bind them to the build. A plugin becomes active only when it is also declared under build/plugins (in the same pom or a child), where version and configuration may then be omitted and are taken from pluginManagement. Configuration placed in pluginManagement for a plugin that is never declared in build/plugins (and not bound by the packaging's default lifecycle) therefore has no effect at all.",
-      "references": [
-        "https://maven.apache.org/pom.html#Plugin_Management"
-      ],
-      "verified": "yes"
-    },
-    {
       "id": "D38",
       "kind": "ControlDependency",
       "scope": "cross-technology",
@@ -942,30 +782,6 @@
         }
       ],
       "rationale": "java -Djarmode=tools -jar app.jar extract --layers only works on a jar that was repackaged by the spring-boot-maven-plugin, because the tools jar mode and the layer index (layers.idx) are added by the repackage goal. If the goal is not executed or repackaging is skipped, the build stage has a plain jar and the RUN instruction fails.",
-      "references": [
-        "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
-        "https://docs.spring.io/spring-boot/maven-plugin/packaging.html#packaging.layers"
-      ],
-      "verified": "yes"
-    },
-    {
-      "id": "D61",
-      "kind": "ValueRelationship",
-      "relation": "refers_to",
-      "scope": "cross-technology",
-      "source": [
-        {
-          "technology": "Maven",
-          "name": "project.build.plugins.plugin*.configuration.layers"
-        }
-      ],
-      "target": [
-        {
-          "technology": "Docker",
-          "name": "COPY.src"
-        }
-      ],
-      "rationale": "The extraction creates one directory per layer, named after the layers of the plugin's layer configuration (default: dependencies, spring-boot-loader, snapshot-dependencies, application). Each COPY --from=builder instruction must reference one of these names. Disabling layering or defining custom layers in the plugin renames or removes the directories, so the COPY instructions fail or silently omit part of the application.",
       "references": [
         "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html",
         "https://docs.spring.io/spring-boot/maven-plugin/packaging.html#packaging.layers"
